@@ -53,3 +53,6 @@ LAST_SYNC_TIME_FILE = os.environ.get(
 
 # 검증 딜레이 시간 (초 단위)
 VERIFICATION_LAG_SECONDS = int(os.environ.get("VERIFICATION_LAG_SECONDS", "60"))
+
+# PK 정밀 대조 시 한쪽에서 가져올 최대 행 수 (초과 시 PK 대조 생략)
+MAX_PK_COMPARE_ROWS = int(os.environ.get("MAX_PK_COMPARE_ROWS", "100000"))
