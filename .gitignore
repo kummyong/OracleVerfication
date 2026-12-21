@@ -27,3 +27,9 @@ env.bak/
 venv.bak/
 .vscode/
 .idea/
+.pytest_cache/
+
+# Runtime artifacts & local test DBs
+*.db
+last_sync_times.json
+dashboard.html
