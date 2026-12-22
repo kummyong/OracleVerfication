@@ -31,5 +31,5 @@ venv.bak/
 
 # Runtime artifacts & local test DBs
 *.db
-last_sync_times.json
+last_sync_times.json*
 dashboard.html
