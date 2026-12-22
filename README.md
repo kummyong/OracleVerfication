@@ -1,7 +1,7 @@
 # Oracle DB 데이터 동기화 검증 프로그램
 
 소스(Source) DB와 타겟(Target) DB 간의 데이터 동기화 상태를 지연 시간(Lag)을 고려한 반개구간(`[Start, End)`)으로 검증하는 파이썬 도구입니다.
-`python-oracledb`(Thin 모드, Instant Client 불필요)와 로컬 테스트용 **SQLite** 엔진을 모두 지원합니다.
+`python-oracledb`(기본 Thin 모드, 필요하면 Thick 모드)와 로컬 테스트용 **SQLite** 엔진을 모두 지원합니다.
 
 > **기본 실행은 최근 12시간의 건수만 비교합니다.** 마이그레이션 결과를 확인할 때는 아래처럼 전체 행의 값까지 비교하세요.
 >
@@ -46,6 +46,17 @@ ORACLE_TARGET_DSN=localhost:1521/ORCL_TGT
 
 VERIFICATION_LAG_SECONDS=60
 ```
+
+### Thin 모드로 접속할 수 없을 때 (Thick 모드)
+`DPY-3010`(12.1보다 오래된 DB), `DPY-3015`(오래된 비밀번호 방식), `DPY-3001`·`ORA-12660`(네트워크 암호화) 오류가 나면 Oracle Client를 쓰는 Thick 모드로 바꿔야 합니다. `.env`에 `oci.dll`이 들어 있는 폴더를 적습니다.
+
+```env
+ORACLE_CLIENT_LIB_DIR=C:\oracle\instantclient_19_28
+```
+
+*   설치형 Oracle Client는 보통 설치 폴더 아래의 `bin`입니다. Windows에서는 `where.exe oci.dll`로 찾을 수 있습니다.
+*   `PATH`에 등록된 Oracle Client를 그대로 쓰려면 `auto`로 지정합니다.
+*   파이썬과 Oracle Client가 모두 64비트여야 합니다. 11.2 DB에는 19 버전 Client를 쓰세요. (21은 12.1 이상, 23은 19 이상만 접속)
 
 ### 테이블 명세 설정 (`tables_config.json`)
 ```json

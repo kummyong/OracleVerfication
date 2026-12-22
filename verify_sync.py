@@ -41,6 +41,21 @@ def load_tables_config(config_path: str = None) -> list:
         sys.exit(1)
 
 
+THICK_REQUIRED_CODES = ("DPY-3001", "DPY-3010", "DPY-3015", "ORA-12660")
+
+
+def enable_thick_mode(oracledb, lib_dir: str):
+    """lib_dir이 있으면 Thick 모드를 켭니다. 'auto'면 PATH에서 Oracle Client를 찾습니다."""
+    lib_dir = (lib_dir or "").strip().strip('"')
+    if not lib_dir:
+        return
+    # 같은 값으로 여러 번 불러도 처음 한 번만 적용됩니다.
+    if lib_dir.lower() == "auto":
+        oracledb.init_oracle_client()
+    else:
+        oracledb.init_oracle_client(lib_dir=lib_dir)
+
+
 def get_connection(db_config: dict, engine: str = "oracle"):
     """Open DB connection for Oracle (python-oracledb Thin mode) or SQLite."""
     engine = engine.lower()
@@ -74,6 +89,16 @@ def get_connection(db_config: dict, engine: str = "oracle"):
         )
         return None
 
+    try:
+        enable_thick_mode(oracledb, config.ORACLE_CLIENT_LIB_DIR)
+    except Exception as e:
+        print(
+            f"[오류] Oracle Client를 불러오지 못했습니다 (ORACLE_CLIENT_LIB_DIR={config.ORACLE_CLIENT_LIB_DIR!r}). "
+            "oci.dll이 들어 있는 폴더인지, 파이썬과 Oracle Client가 모두 64비트인지 확인하세요."
+            f" 원인: {e}"
+        )
+        return None
+
     # NUMBER를 float로 받으면 큰 수의 차이를 놓치므로 Decimal로, LOB은 내용으로 받습니다.
     oracledb.defaults.fetch_decimals = True
     oracledb.defaults.fetch_lobs = False
@@ -81,6 +106,8 @@ def get_connection(db_config: dict, engine: str = "oracle"):
         return oracledb.connect(user=user, password=password, dsn=dsn)
     except Exception as e:
         print(f"[오류] Oracle DB 연결 실패 ({dsn}): {e}")
+        if oracledb.is_thin_mode() and any(code in str(e) for code in THICK_REQUIRED_CODES):
+            print("  -> Thin 모드로는 접속할 수 없는 DB입니다. ORACLE_CLIENT_LIB_DIR에 Oracle Client 폴더를 지정하세요.")
         return None
 
 

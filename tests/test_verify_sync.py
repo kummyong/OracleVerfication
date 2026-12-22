@@ -532,3 +532,62 @@ def test_oracle_engine_path_with_fake_connection():
         assert res["value_diffs"] == [{"key": ["A"], "columns": ["NAME"]}]
         json.dumps(res)  # 건수가 Decimal로 남지 않음
     assert any('/*+ INDEX(t (UPD_DT)) */ t."CODE", t."NAME"' in q for q in queries)
+
+
+class _FakeDriver:
+    """oracledb 대신 넣어 어떤 순서로 불리는지 기록합니다."""
+
+    def __init__(self, init_error=None, connect_error=None):
+        import types
+
+        self.calls = []
+        self.defaults = types.SimpleNamespace()
+        self._init_error = init_error
+        self._connect_error = connect_error
+
+    def init_oracle_client(self, **kwargs):
+        self.calls.append(("init", kwargs))
+        if self._init_error:
+            raise self._init_error
+
+    def is_thin_mode(self):
+        return not any(c[0] == "init" for c in self.calls)
+
+    def connect(self, **kwargs):
+        self.calls.append(("connect", kwargs["dsn"]))
+        if self._connect_error:
+            raise self._connect_error
+        return "conn"
+
+
+ORACLE_CFG = {"user": "u", "password": "p", "dsn": "d"}
+
+
+@pytest.mark.parametrize(
+    "lib_dir, expected",
+    [
+        ("", [("connect", "d")]),
+        ("C:/client", [("init", {"lib_dir": "C:/client"}), ("connect", "d")]),
+        ("auto", [("init", {}), ("connect", "d")]),
+    ],
+)
+def test_thick_mode_is_optional(monkeypatch, lib_dir, expected):
+    driver = _FakeDriver()
+    monkeypatch.setitem(sys.modules, "oracledb", driver)
+    monkeypatch.setattr(config, "ORACLE_CLIENT_LIB_DIR", lib_dir)
+    assert verify_sync.get_connection(ORACLE_CFG) == "conn"
+    assert driver.calls == expected
+
+
+def test_thick_mode_errors_are_explained(monkeypatch, capsys):
+    driver = _FakeDriver(init_error=Exception("DPI-1047: not found"))
+    monkeypatch.setitem(sys.modules, "oracledb", driver)
+    monkeypatch.setattr(config, "ORACLE_CLIENT_LIB_DIR", "C:/wrong")
+    assert verify_sync.get_connection(ORACLE_CFG) is None
+    assert "C:/wrong" in capsys.readouterr().out
+    assert ("connect", "d") not in driver.calls  # Thin 모드로 넘어가지 않음
+
+    monkeypatch.setitem(sys.modules, "oracledb", _FakeDriver(connect_error=Exception("DPY-3010: old server")))
+    monkeypatch.setattr(config, "ORACLE_CLIENT_LIB_DIR", "")
+    assert verify_sync.get_connection(ORACLE_CFG) is None
+    assert "ORACLE_CLIENT_LIB_DIR" in capsys.readouterr().out
