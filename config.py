@@ -33,6 +33,9 @@ TARGET_DB_CONFIG_ORACLE = {
     "dsn": os.environ.get("ORACLE_TARGET_DSN", ""),
 }
 
+# Thick 모드에 쓸 Oracle Client 폴더 (oci.dll이 있는 폴더, 'auto'면 PATH에서 찾음). 비우면 Thin 모드
+ORACLE_CLIENT_LIB_DIR = os.environ.get("ORACLE_CLIENT_LIB_DIR", "")
+
 # 현재 활성 엔진에 따른 기본 설정
 if DB_ENGINE == "sqlite":
     SOURCE_DB_CONFIG = SOURCE_DB_CONFIG_SQLITE
