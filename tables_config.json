@@ -4,6 +4,6 @@
         "primary_keys": ["ID"],
         "date_column": "SALE_TIMESTAMP",
         "hint_index_column": "REG_DT",
-        "index_scan_gap_minutes": 720
+        "verify_window_minutes": 720
     }
 ]
